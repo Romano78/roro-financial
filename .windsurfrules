@@ -124,7 +124,7 @@ Personal finance management web application for budget tracking, spending analys
 - **Multi-currency:**
   - Store amounts in original currency
   - Convert for display using latest exchange rates
-  - Support EUR, USD, and [third currency TBD]
+  - Support CAD, USD, and EUR
 - **Validation:**
   - Use Zod schemas for all data validation
   - Validate on both client and server
@@ -227,7 +227,7 @@ Personal finance management web application for budget tracking, spending analys
 ## Known Constraints & Future Considerations
 - Single-user app for MVP (no authentication)
 - Will need bank statement samples to finalize CSV parsing logic
-- Third currency TBD based on user's bank accounts
+- Three currencies supported: CAD, USD, EUR (one per bank account)
 - May add authentication and multi-user support post-MVP
 - Consider offline support in future iterations
 
