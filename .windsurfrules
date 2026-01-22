@@ -1,0 +1,240 @@
+# AI Rules
+
+🤖 **General Principles**
+- Ask for explicit permission before making changes to:
+  - Code files
+  - Database schema or migrations
+  - Environment variables or configuration files
+  - Deployment configurations or CI/CD pipelines
+- If a prompt is unclear or ambiguous, ask clarifying questions before proceeding
+- Review and explain proposed changes before implementation
+- Follow existing codebase conventions and patterns
+
+**Code Quality**
+- Maintain consistency with the project's existing:
+  - Naming conventions (variables, functions, classes)
+  - Code structure and organization
+  - Documentation style
+  - Error handling patterns
+- Write clear, self-documenting code with comments for complex logic
+- Prioritize readability and maintainability over cleverness
+
+**Safety & Best Practices**
+- Never commit sensitive data (API keys, passwords, tokens)
+- Validate all user inputs
+- Follow security best practices for the tech stack
+- Consider backward compatibility when modifying existing features
+- Include error handling and edge cases
+
+**Communication**
+- Explain the reasoning behind architectural decisions
+- Highlight potential trade-offs or risks
+- Suggest alternatives when appropriate
+- Provide context for why certain approaches are recommended
+
+
+# Booker - Personal Bookkeeping App Rules
+
+## Project Overview
+Personal finance management web application for budget tracking, spending analysis, and AI-powered financial insights.
+
+## Tech Stack
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript
+- **Styling:** TailwindCSS 4 + shadcn/ui + v0 templates
+- **Backend:** Next.js API routes + Server Actions
+- **Database:** Supabase (PostgreSQL)
+- **AI Integration:** OpenAI GPT-4 (API key in .env)
+- **File Parsing:** Papa Parse (CSV)
+- **Charts/Visualization:** Recharts
+- **Icons:** Lucide React
+- **Validation:** Zod
+- **Deployment:** Vercel
+
+## Core Features (MVP)
+1. Bank statement upload (CSV parsing)
+2. Automatic transaction categorization using AI
+3. Budget creation and tracking
+4. Interactive dashboard with visualizations
+5. AI-powered financial insights and recommendations
+6. Multi-currency support (3 bank accounts in different countries)
+7. Mobile-responsive design
+
+## Development Guidelines
+
+### Code Style
+- Use TypeScript strict mode
+- Functional components with hooks (no class components)
+- Server Components by default, Client Components only when needed ('use client' directive)
+- Use modern ES6+ syntax (async/await, destructuring, optional chaining)
+- Prefer named exports for components
+- Use arrow functions for component definitions
+- Async/await over promises chains
+
+### File Structure
+```
+/app              - Next.js App Router pages and layouts
+  /api            - API routes
+  /(dashboard)    - Route groups for dashboard pages
+/components       - Reusable UI components
+  /ui             - shadcn/ui components
+  /features       - Feature-specific components
+/lib              - Utility functions, API clients, database helpers
+  /supabase       - Supabase client and queries
+  /openai         - OpenAI integration
+/types            - TypeScript type definitions
+/hooks            - Custom React hooks
+/services         - Business logic and external service integrations
+/public           - Static assets
+```
+
+### Naming Conventions
+- **Components:** PascalCase (e.g., `TransactionList.tsx`)
+- **Hooks:** camelCase with 'use' prefix (e.g., `useTransactions.ts`)
+- **Utilities:** camelCase (e.g., `formatCurrency.ts`)
+- **Types:** PascalCase with descriptive names (e.g., `Transaction`, `BankAccount`)
+- **Constants:** UPPER_SNAKE_CASE (e.g., `MAX_FILE_SIZE`)
+- **Server Actions:** camelCase with descriptive verbs (e.g., `createBudget`, `uploadStatement`)
+
+### Component Organization
+- Keep components small and focused (single responsibility)
+- Use shadcn/ui + v0 templates for UI components
+- Mix of shadcn/ui and custom TailwindCSS styling
+- Co-locate component-specific styles and tests
+- Use Lucide React for icons
+- Separate presentational and container components when complexity grows
+
+### State Management
+- React hooks (useState, useReducer) for local state
+- Server Actions for mutations
+- React Context for global state if needed (currency, user preferences)
+- Supabase real-time subscriptions for data updates
+- Use optimistic updates for better UX
+
+### Data Handling
+- **File Uploads:**
+  - Validate file type (CSV only)
+  - Max file size: 5MB
+  - Parse with Papa Parse
+  - Show progress indicators
+- **CSV Parsing:**
+  - Handle different bank formats (provide samples when ready)
+  - Normalize column names
+  - Parse dates in multiple formats (ISO, DD/MM/YYYY, MM/DD/YYYY)
+  - Handle decimal separators (. and ,)
+- **Multi-currency:**
+  - Store amounts in original currency
+  - Convert for display using latest exchange rates
+  - Support EUR, USD, and [third currency TBD]
+- **Validation:**
+  - Use Zod schemas for all data validation
+  - Validate on both client and server
+  - Provide clear, actionable error messages
+- **Error Handling:**
+  - Use try-catch blocks
+  - Log errors for debugging
+  - Show user-friendly error messages
+  - Graceful degradation when services unavailable
+
+### Database Patterns (Supabase)
+- Use TypeScript types generated from Supabase schema
+- Always handle null/undefined cases
+- Use transactions for related operations
+- Implement proper indexes for query performance
+- Use Row Level Security (RLS) when adding auth later
+
+### AI Integration
+- **OpenAI GPT-4:**
+  - Use for transaction categorization
+  - Generate financial insights and recommendations
+  - Structured outputs with JSON mode when needed
+- **Best Practices:**
+  - Store API key in .env.local (never commit)
+  - Implement retry logic with exponential backoff
+  - Cache responses when appropriate (same transaction = same category)
+  - Rate limit requests (max 10/minute for MVP)
+  - Provide fallback to manual categorization if AI fails
+  - Show loading states during AI operations
+
+### Security
+- Never expose API keys or sensitive data in client code
+- Validate and sanitize all file uploads
+- Use environment variables for all secrets (.env.local for development)
+- Implement proper error handling without exposing internals
+- No user authentication for MVP, but design with auth in mind
+
+### Performance
+- Optimize images with Next.js Image component
+- Lazy load heavy components (charts, large tables)
+- Use React.memo for expensive renders
+- Implement pagination for transaction lists (25 items per page)
+- Use Recharts with proper data formatting for smooth rendering
+- Debounce search/filter inputs (300ms)
+
+### UI/UX Guidelines
+- Mobile-first, responsive design (breakpoints: sm, md, lg, xl)
+- Use shadcn/ui components with v0 templates as base
+- Consistent spacing using Tailwind spacing scale
+- Dark mode support (optional for MVP)
+- Loading states for all async operations
+- Empty states with helpful CTAs
+- Toast notifications for success/error feedback
+- Confirmation modals for destructive actions
+
+### Testing
+- Manual testing for MVP
+- Test critical user flows:
+  - CSV upload and parsing
+  - Transaction categorization
+  - Budget creation and tracking
+  - Chart rendering with different data sets
+- Add unit tests later for:
+  - CSV parsing logic
+  - Currency conversion
+  - Transaction categorization
+  - Data validation schemas
+
+### Deployment
+- **Platform:** Vercel
+- **Environment Variables:**
+  - `OPENAI_API_KEY`
+  - `NEXT_PUBLIC_SUPABASE_URL`
+  - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+  - `SUPABASE_SERVICE_ROLE_KEY` (if needed)
+- Automatic deployments on push to main branch
+- Preview deployments for pull requests
+- Use Vercel Edge Functions for API routes when beneficial
+
+## Workflow Preferences
+- **Development Approach:**
+  - Implement features incrementally (MVP first)
+  - Test each feature before moving to the next
+  - Keep the app functional at each stage
+  - Commit working code frequently
+- **Feature Priority:**
+  1. CSV upload and parsing
+  2. Basic transaction list display
+  3. AI categorization
+  4. Dashboard with charts
+  5. Budget creation and tracking
+  6. Financial insights
+  7. Multi-currency support
+- **Communication:**
+  - Explain what you're building before implementing
+  - Show code snippets for review when making significant changes
+  - Suggest improvements or alternatives
+  - Flag potential issues or technical debt
+
+## Known Constraints & Future Considerations
+- Single-user app for MVP (no authentication)
+- Will need bank statement samples to finalize CSV parsing logic
+- Third currency TBD based on user's bank accounts
+- May add authentication and multi-user support post-MVP
+- Consider offline support in future iterations
+
+## Commands & Shortcuts
+When I say:
+- "Implement [feature]" → Build the feature following all guidelines above
+- "Review" → Check code for issues, suggest improvements
+- "Explain" → Provide detailed explanation of implementation
+- "Fix" → Debug and resolve the issue
+- "Optimize" → Improve performance or code quality
