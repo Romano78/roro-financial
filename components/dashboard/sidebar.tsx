@@ -2,22 +2,19 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { 
-  LayoutDashboard, 
-  Receipt, 
-  Upload, 
-  Tag, 
+import {
+  LayoutDashboard,
+  Receipt,
+  Upload,
+  Tag,
   Settings,
   Wallet
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { AccountSelector } from './account-selector';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'Transactions', href: '/transactions', icon: Receipt },
-  { name: 'Upload', href: '/upload', icon: Upload },
-  { name: 'Categories', href: '/categories', icon: Tag },
-  { name: 'Settings', href: '/settings', icon: Settings },
 ];
 
 export function Sidebar() {
@@ -29,6 +26,11 @@ export function Sidebar() {
       <div className="flex h-16 items-center gap-2 border-b px-6">
         <Wallet className="h-6 w-6 text-indigo-600" />
         <span className="text-xl font-bold">Booker</span>
+      </div>
+
+      {/* Account Selector */}
+      <div className="p-3 border-b">
+        <AccountSelector />
       </div>
 
       {/* Navigation */}
