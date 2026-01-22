@@ -46,14 +46,14 @@ Personal finance management web application for budget tracking, spending analys
 - **Backend:** Next.js API routes + Server Actions
 - **Database:** Supabase (PostgreSQL)
 - **AI Integration:** OpenAI GPT-4 (API key in .env)
-- **File Parsing:** Papa Parse (CSV)
+- **File Parsing:** Papa Parse (CSV for CAD/EUR banks), PDF parsing for USD bank (future)
 - **Charts/Visualization:** Recharts
 - **Icons:** Lucide React
 - **Validation:** Zod
 - **Deployment:** Vercel
 
 ## Core Features (MVP)
-1. Bank statement upload (CSV parsing)
+1. Bank statement upload (CSV parsing with manual column mapping, PDF for US bank later)
 2. Automatic transaction categorization using AI
 3. Budget creation and tracking
 4. Interactive dashboard with visualizations
@@ -119,10 +119,12 @@ Personal finance management web application for budget tracking, spending analys
   - Parse with Papa Parse
   - Show progress indicators
 - **CSV Parsing:**
-  - Handle different bank formats (provide samples when ready)
-  - Normalize column names
-  - Parse dates in multiple formats (ISO, DD/MM/YYYY, MM/DD/YYYY)
+  - Manual column mapping approach (user maps columns on first upload per bank)
+  - Save column mapping per bank account for future uploads
+  - Handle different bank formats (Desjardins CAD, European EUR, US PDF later)
+  - Parse dates in multiple formats (ISO, DD/MM/YYYY, MM/DD/YYYY, YYYY/MM/DD)
   - Handle decimal separators (. and ,)
+  - Support separate debit/credit columns or combined amount column
 - **Multi-currency:**
   - Store amounts in original currency
   - Convert for display using latest exchange rates
@@ -228,8 +230,11 @@ Personal finance management web application for budget tracking, spending analys
 
 ## Known Constraints & Future Considerations
 - Single-user app for MVP (no authentication)
-- Will need bank statement samples to finalize CSV parsing logic
 - Three currencies supported: CAD, USD, EUR (one per bank account)
+- "Budget" means spending summary/overview by category (not budget limits/goals)
+- CSV parsing uses manual column mapping (Option A approach)
+- US bank statements are PDF format (to be implemented later)
+- Canadian (Desjardins) and European banks use CSV
 - May add authentication and multi-user support post-MVP
 - Consider offline support in future iterations
 
