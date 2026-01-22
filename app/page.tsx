@@ -38,9 +38,9 @@ export default function Home() {
 
   const stats = calculateAccountStats(transactions, accounts, selectedAccount);
   const recentTransactions = getRecentTransactions(transactions, selectedAccount, 5);
-  
-  const selectedAccountData = selectedAccount === 'all' 
-    ? null 
+
+  const selectedAccountData = selectedAccount === 'all'
+    ? null
     : accounts.find(acc => acc.id === selectedAccount);
 
   if (loading) {
@@ -61,8 +61,8 @@ export default function Home() {
           {selectedAccount === 'all' ? 'All Accounts' : selectedAccountData?.name} Dashboard
         </h1>
         <p className="text-zinc-500 mt-1">
-          {selectedAccount === 'all' 
-            ? 'Consolidated view of all your accounts' 
+          {selectedAccount === 'all'
+            ? 'Consolidated view of all your accounts'
             : `${selectedAccountData?.bankName} • ${selectedAccountData?.accountNumber}`
           }
         </p>
@@ -72,21 +72,21 @@ export default function Home() {
         <StatsCard
           title="Total Balance"
           value={formatCurrency(stats.totalBalance, stats.currency)}
-          change="+2.5% from last month"
+          change=""
           changeType="positive"
           icon={Wallet}
         />
         <StatsCard
           title="Monthly Spending"
           value={formatCurrency(stats.expenses, stats.currency)}
-          change="+12% from last month"
+          change=""
           changeType="negative"
           icon={TrendingDown}
         />
         <StatsCard
           title="Monthly Income"
           value={formatCurrency(stats.income, stats.currency)}
-          change="+8% from last month"
+          change=""
           changeType="positive"
           icon={TrendingUp}
         />
@@ -101,7 +101,7 @@ export default function Home() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <RecentTransactions transactions={recentTransactions} />
-        
+
         <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
           <h3 className="text-lg font-semibold mb-4">Spending by Category</h3>
           <div className="flex items-center justify-center h-64 text-zinc-500">
