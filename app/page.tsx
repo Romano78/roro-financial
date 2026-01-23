@@ -2,6 +2,7 @@
 
 import { StatsCard } from '@/components/dashboard/stats-card';
 import { RecentTransactions } from '@/components/dashboard/recent-transactions';
+import { SpendingByCategory } from '@/components/dashboard/spending-by-category';
 import { Wallet, TrendingDown, TrendingUp, Receipt } from 'lucide-react';
 import { useAccount } from '@/contexts/account-context';
 import { calculateAccountStats, getRecentTransactions } from '@/lib/dashboard-utils';
@@ -101,13 +102,7 @@ export default function Home() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <RecentTransactions transactions={recentTransactions} />
-
-        <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
-          <h3 className="text-lg font-semibold mb-4">Spending by Category</h3>
-          <div className="flex items-center justify-center h-64 text-zinc-500">
-            Chart placeholder - Will add Recharts later
-          </div>
-        </div>
+        <SpendingByCategory transactions={transactions} baseCurrency={stats.currency} />
       </div>
     </div>
   );

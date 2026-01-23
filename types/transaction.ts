@@ -8,5 +8,7 @@ export type Transaction = {
   amount: number;
   currency: Currency;
   category: string;
+  categoryColor?: string;
+  categoryIcon?: string;
   notes?: string;
 };

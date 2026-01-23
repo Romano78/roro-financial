@@ -15,6 +15,7 @@ import { AccountSelector } from './account-selector';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'Upload Statement', href: '/upload', icon: Upload },
 ];
 
 export function Sidebar() {
