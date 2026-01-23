@@ -9,8 +9,6 @@ export async function handleCSVFileUpload(
 ) {
     const csvData = await parseCSVRaw(file);
 
-    console.log(csvData, 'csv Data')
-
     const existingMapping = await getColumnMapping(accountId);
     const account = accounts.find(a => a.id === accountId);
 
@@ -48,15 +46,22 @@ export async function handleCSVFileUpload(
     };
 }
 
-export function validateCSVFile(file: File): string | null {
-    if (!file.name.endsWith('.csv')) {
-        return 'Please upload a CSV file';
+export function validateUploadFile(file: File, expectedType: 'csv' | 'pdf'): string | null {
+    const extension = file.name.split('.').pop()?.toLowerCase();
+
+    if (extension !== expectedType) {
+        return `Please upload a ${expectedType.toUpperCase()} file`;
     }
 
-    const maxSize = 5 * 1024 * 1024; // 5MB
+    const maxSize = 10 * 1024 * 1024; // 10MB (increased for PDFs)
     if (file.size > maxSize) {
-        return 'File size must be less than 5MB';
+        return 'File size must be less than 10MB';
     }
 
     return null;
+}
+
+// Legacy function for backwards compatibility
+export function validateCSVFile(file: File): string | null {
+    return validateUploadFile(file, 'csv');
 }

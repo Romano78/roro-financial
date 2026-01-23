@@ -10,7 +10,6 @@ interface ProcessUploadParams {
   transactions: ParsedTransaction[];
   currency: Currency;
   columnMapping: ColumnMapping;
-  fileName: string;
 }
 
 export async function processUpload({
@@ -18,7 +17,6 @@ export async function processUpload({
   transactions,
   currency,
   columnMapping,
-  fileName,
 }: ProcessUploadParams) {
   try {
     await saveColumnMapping({
@@ -43,15 +41,17 @@ export async function processUpload({
         let categoryId: string | undefined;
 
         try {
-          const categoryName = await categorizeTransaction(
-            transaction.description,
-            transaction.amount
-          );
-          
-          const matchedCategory = categories.find(
-            c => c.name.toLowerCase() === categoryName.toLowerCase()
-          );
-          
+          // const categoryName = await categorizeTransaction(
+          //   transaction.description,
+          //   transaction.amount
+          // );
+
+          // const matchedCategory = categories.find(
+          //   c => c.name.toLowerCase() === categoryName.toLowerCase()
+          // );
+
+          const matchedCategory = null;
+
           if (matchedCategory) {
             categoryId = matchedCategory.id;
           } else {

@@ -5,9 +5,10 @@ const openai = new OpenAI({
 });
 
 export async function categorizeTransaction(description: string, amount: number): Promise<string> {
+
   try {
     const response = await openai.chat.completions.create({
-      model: 'gpt-4',
+      model: 'gpt-4o-mini',
       messages: [
         {
           role: 'system',
@@ -34,6 +35,8 @@ Return only the category name, nothing else.`,
       temperature: 0.3,
       max_tokens: 20,
     });
+
+    console.log(response, 'Response')
 
     return response.choices[0]?.message?.content?.trim() || 'Other';
   } catch (error) {
