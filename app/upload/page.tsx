@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { Upload, ArrowRight, CheckCircle, AlertCircle } from 'lucide-react';
-import { parseCSVRaw, applyColumnMapping, ColumnMapping, RawCSVData, ParsedTransaction } from '@/services/fileParser';
-import { getColumnMapping, getAccounts } from '@/lib/supabase/queries';
+import { applyColumnMapping, ColumnMapping, RawCSVData, ParsedTransaction } from '@/services/fileParser';
+import { getAccounts } from '@/lib/supabase/queries';
 import { processUpload } from '@/lib/actions/upload-actions';
+import { handleCSVFileUpload, validateCSVFile } from '@/lib/upload-utils';
 import { useRouter } from 'next/navigation';
 import { BankAccount } from '@/types/account';
 import { ColumnMapper } from '@/components/upload/column-mapper';
@@ -43,36 +44,27 @@ export default function UploadPage() {
   const handleFileSelect = async (selectedFile: File) => {
     try {
       setError(null);
-      setFile(selectedFile);
       
-      const data = await parseCSVRaw(selectedFile);
-      setCsvData(data);
+      const validationError = validateCSVFile(selectedFile);
+      if (validationError) {
+        setError(validationError);
+        return;
+      }
       
       if (!selectedAccountId) {
         setError('Please select an account');
         return;
       }
       
-      const existingMapping = await getColumnMapping(selectedAccountId);
-      const account = accounts.find(a => a.id === selectedAccountId);
+      setFile(selectedFile);
       
-      if (existingMapping && account) {
-        const mapping: ColumnMapping = {
-          dateColumn: existingMapping.dateColumn,
-          descriptionColumn: existingMapping.descriptionColumn,
-          amountColumn: existingMapping.amountColumn || undefined,
-          debitColumn: existingMapping.debitColumn || undefined,
-          creditColumn: existingMapping.creditColumn || undefined,
-          balanceColumn: existingMapping.balanceColumn || undefined,
-          typeColumn: existingMapping.typeColumn || undefined,
-          referenceColumn: existingMapping.referenceColumn || undefined,
-          dateFormat: existingMapping.dateFormat,
-          decimalSeparator: existingMapping.decimalSeparator as '.' | ',',
-        };
-        setColumnMapping(mapping);
-        
-        const transactions = applyColumnMapping(data.rows, mapping, account.currency);
-        setParsedTransactions(transactions);
+      const result = await handleCSVFileUpload(selectedFile, selectedAccountId, accounts);
+      
+      setCsvData(result.csvData);
+      setColumnMapping(result.mapping);
+      
+      if (result.parsedTransactions) {
+        setParsedTransactions(result.parsedTransactions);
         setStep('preview');
       } else {
         setStep('map');
@@ -117,11 +109,8 @@ export default function UploadPage() {
   const handleMappingComplete = (mapping: ColumnMapping) => {
     if (!csvData) return;
     
-    const account = accounts.find(a => a.id === selectedAccountId);
-    if (!account) return;
-    
     setColumnMapping(mapping);
-    const transactions = applyColumnMapping(csvData.rows, mapping, account.currency);
+    const transactions = applyColumnMapping(csvData.rows, mapping);
     setParsedTransactions(transactions);
     setStep('preview');
   };

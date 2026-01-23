@@ -12,21 +12,21 @@ interface ColumnMapperProps {
 }
 
 const DATE_FORMATS = [
-  { value: 'YYYY/MM/DD', label: 'YYYY/MM/DD (2024/01/15)' },
-  { value: 'DD/MM/YYYY', label: 'DD/MM/YYYY (15/01/2024)' },
-  { value: 'MM/DD/YYYY', label: 'MM/DD/YYYY (01/15/2024)' },
-  { value: 'YYYY-MM-DD', label: 'YYYY-MM-DD (2024-01-15)' },
+  { value: 'DD/MM/YYYY', label: 'French Format (15/01/2024)' },
+  { value: 'MM/DD/YYYY', label: 'US Format (01/15/2024)' },
+  { value: 'YYYY-MM-DD', label: 'Canadian Format (2024-01-15)' },
+  { value: 'YYYY/MM/DD', label: 'ISO Format (2024/01/15)' },
 ];
 
 export function ColumnMapper({ headers, preview, onComplete, onBack }: ColumnMapperProps) {
   const [dateColumn, setDateColumn] = useState('');
   const [descriptionColumn, setDescriptionColumn] = useState('');
-  const [amountType, setAmountType] = useState<'single' | 'split'>('single');
+  const [amountType, setAmountType] = useState<'single' | 'split'>('split');
   const [amountColumn, setAmountColumn] = useState('');
   const [debitColumn, setDebitColumn] = useState('');
   const [creditColumn, setCreditColumn] = useState('');
   const [balanceColumn, setBalanceColumn] = useState('');
-  const [dateFormat, setDateFormat] = useState('YYYY/MM/DD');
+  const [dateFormat, setDateFormat] = useState('DD/MM/YYYY');
   const [decimalSeparator, setDecimalSeparator] = useState<'.' | ','>('.');
   const [error, setError] = useState<string | null>(null);
 
@@ -143,7 +143,7 @@ export function ColumnMapper({ headers, preview, onComplete, onBack }: ColumnMap
                 onChange={(e) => setAmountType(e.target.value as 'single' | 'split')}
                 className="w-4 h-4"
               />
-              <span>Single Amount Column</span>
+              <span>Single Column (rare)</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -153,7 +153,7 @@ export function ColumnMapper({ headers, preview, onComplete, onBack }: ColumnMap
                 onChange={(e) => setAmountType(e.target.value as 'single' | 'split')}
                 className="w-4 h-4"
               />
-              <span>Separate Debit/Credit</span>
+              <span>Two Columns (Debit/Credit or Deposits/Withdrawals)</span>
             </label>
           </div>
 

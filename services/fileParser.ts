@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { Currency } from '@/types/account';
+import { normalizeFrenchHeaders, normalizeFrenchRow, DESJARDINS_HEADERS } from '@/lib/french-column-mapper';
 
 export interface RawCSVData {
   headers: string[];
@@ -32,12 +32,55 @@ export interface ParsedTransaction {
 export async function parseCSVRaw(file: File): Promise<RawCSVData> {
   return new Promise((resolve, reject) => {
     Papa.parse(file, {
-      header: true,
+      header: false, // Parse without headers first
       skipEmptyLines: true,
+      encoding: 'UTF-8',
       complete: (results) => {
         try {
-          const headers = results.meta.fields || [];
-          const rows = results.data as Record<string, string>[];
+          const allRows = results.data as string[][];
+          
+          if (allRows.length === 0) {
+            reject(new Error('CSV file is empty'));
+            return;
+          }
+          
+          // Check if first row looks like headers (contains text, not just numbers/dates)
+          const firstRow = allRows[0];
+          const hasHeaders = firstRow.some(cell => 
+            cell && isNaN(Number(cell)) && !cell.match(/^\d{2,4}[/-]\d{1,2}[/-]\d{1,4}$/)
+          );
+          
+          let headers: string[];
+          let dataRows: string[][];
+          
+          if (hasHeaders) {
+            // First row is headers
+            headers = normalizeFrenchHeaders(firstRow);
+            dataRows = allRows.slice(1);
+          } else {
+            // No headers - check if it's Desjardins format
+            // Desjardins has 14 columns with specific structure
+            const isDesjardins = firstRow.length === 14 && 
+              firstRow[3]?.match(/^\d{4}\/\d{2}\/\d{2}$/); // Date in column 4 (index 3)
+            
+            if (isDesjardins) {
+              headers = DESJARDINS_HEADERS;
+            } else {
+              // Generic column indices
+              headers = firstRow.map((_, index) => `Column ${index + 1}`);
+            }
+            dataRows = allRows;
+          }
+          
+          // Convert array rows to objects
+          const rows = dataRows.map(row => {
+            const obj: Record<string, string> = {};
+            headers.forEach((header, index) => {
+              obj[header] = row[index] || '';
+            });
+            return normalizeFrenchRow(obj);
+          });
+          
           const preview = rows.slice(0, 5);
           
           resolve({ headers, rows, preview });
@@ -55,7 +98,6 @@ export async function parseCSVRaw(file: File): Promise<RawCSVData> {
 export function applyColumnMapping(
   rows: Record<string, string>[],
   mapping: ColumnMapping,
-  currency: Currency
 ): ParsedTransaction[] {
   return rows.map((row) => {
     let amount = 0;
@@ -63,14 +105,16 @@ export function applyColumnMapping(
     if (mapping.amountColumn) {
       amount = parseAmount(row[mapping.amountColumn], mapping.decimalSeparator);
     } else if (mapping.debitColumn && mapping.creditColumn) {
+      // French/European banking: Crédit = income (+), Débit = expense (-)
       const debit = parseAmount(row[mapping.debitColumn], mapping.decimalSeparator);
       const credit = parseAmount(row[mapping.creditColumn], mapping.decimalSeparator);
+      // Credit is positive (income), debit is negative (expense)
       amount = credit - debit;
     }
     
     const transaction: ParsedTransaction = {
       date: parseDate(row[mapping.dateColumn], mapping.dateFormat),
-      description: row[mapping.descriptionColumn]?.trim() || '',
+      description: normalizeDescription(row[mapping.descriptionColumn]),
       amount,
     };
     
@@ -88,6 +132,15 @@ export function applyColumnMapping(
     
     return transaction;
   });
+}
+
+function normalizeDescription(value: string | undefined): string {
+  if (!value) return '';
+  
+  return value
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/\u00A0/g, ' ');
 }
 
 function parseAmount(value: string | undefined, decimalSeparator: '.' | ','): number {
