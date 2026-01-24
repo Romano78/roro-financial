@@ -76,13 +76,18 @@ export function RecentTransactions({
                       )}
                     </div>
                   </div>
-                  <div
-                    className={`text-sm font-semibold ${transaction.amount < 0
-                      ? 'text-red-600 dark:text-red-400'
-                      : 'text-green-600 dark:text-green-400'
-                      }`}
-                  >
-                    {formatCurrency(transaction.amount, transaction.currency)}
+                  <div className="text-sm font-semibold">
+                    {transaction.debit ? (
+                      <span className="text-red-600 dark:text-red-400">
+                        {formatCurrency(transaction.debit, transaction.currency)}
+                      </span>
+                    ) : transaction.credit ? (
+                      <span className="text-green-600 dark:text-green-400">
+                        {formatCurrency(transaction.credit, transaction.currency)}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-400">—</span>
+                    )}
                   </div>
                 </div>
               );

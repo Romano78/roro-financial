@@ -5,17 +5,17 @@ import { convertCurrency } from './currency';
 export function calculateAccountStats(
   transactions: Transaction[],
   accounts: BankAccount[],
-  accountId: string | 'all'
+  accountId: string | 'all',
+  baseCurrency: Currency = 'CAD'
 ) {
-  const filteredTransactions = accountId === 'all' 
-    ? transactions 
+  const filteredTransactions = accountId === 'all'
+    ? transactions
     : transactions.filter(t => t.accountId === accountId);
 
   const filteredAccounts = accountId === 'all'
     ? accounts
     : accounts.filter(a => a.id === accountId);
 
-  const baseCurrency: Currency = 'CAD';
 
   const totalBalance = filteredAccounts.reduce((sum, account) => {
     const converted = convertCurrency(account.balance, account.currency, baseCurrency);
@@ -23,16 +23,16 @@ export function calculateAccountStats(
   }, 0);
 
   const income = filteredTransactions
-    .filter(t => t.amount > 0)
+    .filter(t => t.credit && t.credit > 0)
     .reduce((sum, t) => {
-      const converted = convertCurrency(t.amount, t.currency, baseCurrency);
+      const converted = convertCurrency(t.credit!, t.currency, baseCurrency);
       return sum + converted;
     }, 0);
 
   const expenses = filteredTransactions
-    .filter(t => t.amount < 0)
+    .filter(t => t.debit && t.debit > 0)
     .reduce((sum, t) => {
-      const converted = convertCurrency(Math.abs(t.amount), t.currency, baseCurrency);
+      const converted = convertCurrency(t.debit!, t.currency, baseCurrency);
       return sum + converted;
     }, 0);
 

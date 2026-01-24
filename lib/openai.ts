@@ -4,7 +4,9 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-export async function categorizeTransaction(description: string, amount: number): Promise<string> {
+export async function categorizeTransaction(description: string, debit?: number, credit?: number): Promise<string> {
+  const amount = debit || credit || 0;
+  const transactionType = debit ? 'expense' : credit ? 'income' : 'unknown';
 
   try {
     const response = await openai.chat.completions.create({
@@ -29,14 +31,12 @@ Return only the category name, nothing else.`,
         },
         {
           role: 'user',
-          content: `Categorize this transaction: "${description}" with amount ${amount}`,
+          content: `Categorize this ${transactionType} transaction: "${description}" with amount ${amount}`,
         },
       ],
       temperature: 0.3,
       max_tokens: 20,
     });
-
-    console.log(response, 'Response')
 
     return response.choices[0]?.message?.content?.trim() || 'Other';
   } catch (error) {
@@ -46,17 +46,18 @@ Return only the category name, nothing else.`,
 }
 
 export async function generateFinancialInsights(
-  transactions: Array<{ description: string; amount: number; category: string; date: Date }>
+  transactions: Array<{ description: string; debit?: number; credit?: number; category: string; date: Date }>
 ): Promise<string> {
   try {
     const summary = {
       totalTransactions: transactions.length,
       categories: transactions.reduce((acc, t) => {
-        acc[t.category] = (acc[t.category] || 0) + t.amount;
+        const amount = t.debit || t.credit || 0;
+        acc[t.category] = (acc[t.category] || 0) + amount;
         return acc;
       }, {} as Record<string, number>),
-      totalSpent: transactions.reduce((sum, t) => sum + (t.amount < 0 ? Math.abs(t.amount) : 0), 0),
-      totalIncome: transactions.reduce((sum, t) => sum + (t.amount > 0 ? t.amount : 0), 0),
+      totalSpent: transactions.reduce((sum, t) => sum + (t.debit || 0), 0),
+      totalIncome: transactions.reduce((sum, t) => sum + (t.credit || 0), 0),
     };
 
     const response = await openai.chat.completions.create({

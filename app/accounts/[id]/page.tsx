@@ -5,11 +5,12 @@ import { useEffect, useState } from 'react';
 import { StatsCard } from '@/components/dashboard/stats-card';
 import { AccountView } from '@/components/dashboard/account-view';
 import { AccountUploadCard } from '@/components/dashboard/account-upload-card';
+import { CurrencySelector } from '@/components/dashboard/currency-selector';
 import { Wallet, TrendingDown, TrendingUp, Receipt, CheckCircle, AlertCircle } from 'lucide-react';
 import { calculateAccountStats } from '@/lib/dashboard-utils';
 import { formatCurrency } from '@/lib/currency';
 import { getAccounts, getTransactions } from '@/lib/supabase/queries';
-import { BankAccount } from '@/types/account';
+import { BankAccount, Currency } from '@/types/account';
 import { Transaction } from '@/types/transaction';
 
 export default function AccountPage() {
@@ -22,6 +23,7 @@ export default function AccountPage() {
   const [loading, setLoading] = useState(true);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [baseCurrency, setBaseCurrency] = useState<Currency>('CAD');
 
   useEffect(() => {
     async function fetchData() {
@@ -43,7 +45,8 @@ export default function AccountPage() {
     fetchData();
   }, [accountId]);
 
-  const stats = calculateAccountStats(transactions, accounts, accountId);
+
+  const stats = calculateAccountStats(transactions, accounts, accountId, baseCurrency);
 
   if (loading) {
     return (
@@ -140,11 +143,17 @@ export default function AccountPage() {
   return (
     <div className="p-8">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold">{account.name}</h1>
-        <p className="text-zinc-500 mt-1">
-          {account.bankName} • {account.accountNumber}
-        </p>
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">{account.name}</h1>
+          <p className="text-zinc-500 mt-1">
+            {account.bankName} • {account.accountNumber}
+          </p>
+        </div>
+        <CurrencySelector
+          selectedCurrency={baseCurrency}
+          onCurrencyChange={setBaseCurrency}
+        />
       </div>
 
       {/* Upload Section */}

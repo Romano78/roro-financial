@@ -1,4 +1,4 @@
-import { Currency } from '@/types';
+import { Currency } from '@/types/account';
 
 const CURRENCY_SYMBOLS: Record<Currency, string> = {
   CAD: 'CA$',

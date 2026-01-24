@@ -13,11 +13,11 @@ interface SpendingByCategoryProps {
 
 export function SpendingByCategory({ transactions, baseCurrency, fullWidth = false }: SpendingByCategoryProps) {
   const categoryData = transactions
-    .filter(t => t.amount < 0)
+    .filter(t => t.debit && t.debit > 0)
     .reduce((acc, transaction) => {
       const category = transaction.category || 'Uncategorized';
       const amount = convertCurrency(
-        Math.abs(transaction.amount),
+        transaction.debit!,
         transaction.currency,
         baseCurrency
       );
