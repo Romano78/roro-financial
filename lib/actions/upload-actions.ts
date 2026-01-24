@@ -41,9 +41,21 @@ export async function processUpload({
         let categoryId: string | undefined;
 
         try {
-          // AI categorization disabled for now
-          const otherCategory = categories.find(c => c.name === 'Other');
-          categoryId = otherCategory?.id;
+          // AI categorization first
+          const categoryName = await categorizeTransaction(
+            transaction.description,
+            transaction.debit,
+            transaction.credit
+          );
+          
+          const category = categories.find(c => c.name.toLowerCase() === categoryName.toLowerCase());
+          categoryId = category?.id;
+          
+          // Fallback to Other if category not found
+          if (!categoryId) {
+            const otherCategory = categories.find(c => c.name === 'Other');
+            categoryId = otherCategory?.id;
+          }
         } catch (error) {
           console.error('Error categorizing transaction:', error);
           const otherCategory = categories.find(c => c.name === 'Other');

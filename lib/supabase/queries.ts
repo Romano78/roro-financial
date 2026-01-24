@@ -2,6 +2,33 @@ import { supabase } from '../supabase';
 import { BankAccount, Currency } from '@/types/account';
 import { Transaction } from '@/types/transaction';
 
+export async function getAccount(accountId: string): Promise<BankAccount | null> {
+  const { data, error } = await supabase
+    .from('accounts')
+    .select('*')
+    .eq('id', accountId)
+    .single();
+
+  if (error) {
+    console.error('Error fetching account:', error);
+    return null;
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return {
+    id: data.id,
+    name: data.name,
+    currency: data.currency as Currency,
+    balance: parseFloat(data.balance || '0'),
+    bankName: data.country,
+    accountNumber: '****',
+    color: getColorForCurrency(data.currency),
+  };
+}
+
 export async function getAccounts(): Promise<BankAccount[]> {
   const { data, error } = await supabase
     .from('accounts')
