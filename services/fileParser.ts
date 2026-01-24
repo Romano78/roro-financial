@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { normalizeFrenchHeaders, normalizeFrenchRow, DESJARDINS_HEADERS } from '@/lib/french-column-mapper';
+import { normalizeFrenchHeaders, normalizeFrenchRow } from '@/lib/french-column-mapper';
 
 export interface RawCSVData {
   headers: string[];
@@ -23,7 +23,8 @@ export interface ColumnMapping {
 export interface ParsedTransaction {
   date: string;
   description: string;
-  amount: number;
+  debit?: number;
+  credit?: number;
   balance?: number;
   transactionType?: string;
   referenceNumber?: string;
@@ -128,24 +129,37 @@ export function applyColumnMapping(
       return row[col] || '';
     };
 
-    let amount = 0;
-
-    if (mapping.amountColumn) {
-      amount = parseAmount(getValue(mapping.amountColumn), mapping.decimalSeparator);
-    } else if (mapping.debitColumn) {
-      const debit = parseAmount(getValue(mapping.debitColumn), mapping.decimalSeparator);
-      const credit = mapping.creditColumn
-        ? parseAmount(getValue(mapping.creditColumn), mapping.decimalSeparator)
-        : 0;
-      // Debit is expense (negative), credit is income (positive)
-      amount = credit - debit;
-    }
+    console.log(mapping, 'MAPPING')
 
     const transaction: ParsedTransaction = {
       date: parseDate(getValue(mapping.dateColumn), mapping.dateFormat),
       description: normalizeDescription(getValue(mapping.descriptionColumn)),
-      amount,
     };
+
+    // Store debit and credit separately if available
+    if (mapping.debitColumn) {
+      const debit = parseAmount(getValue(mapping.debitColumn), mapping.decimalSeparator);
+      if (debit > 0) {
+        transaction.debit = debit;
+      }
+    }
+
+    if (mapping.creditColumn) {
+      const credit = parseAmount(getValue(mapping.creditColumn), mapping.decimalSeparator);
+      if (credit > 0) {
+        transaction.credit = credit;
+      }
+    }
+
+    // If there's an amount column (for banks that combine debit/credit)
+    if (mapping.amountColumn) {
+      const amount = parseAmount(getValue(mapping.amountColumn), mapping.decimalSeparator);
+      if (amount < 0) {
+        transaction.debit = Math.abs(amount);
+      } else if (amount > 0) {
+        transaction.credit = amount;
+      }
+    }
 
     if (mapping.balanceColumn) {
       transaction.balance = parseAmount(getValue(mapping.balanceColumn), mapping.decimalSeparator);
@@ -262,7 +276,7 @@ export function validateTransactions(transactions: ParsedTransaction[]): boolean
     (t) =>
       t.date &&
       t.description &&
-      typeof t.amount === 'number' &&
-      !isNaN(t.amount)
+      ((t.debit !== undefined && t.debit > 0) || 
+       (t.credit !== undefined && t.credit > 0))
   );
 }

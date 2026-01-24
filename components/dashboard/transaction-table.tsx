@@ -46,20 +46,26 @@ export function TransactionTable({
               <th className="text-left text-xs font-medium text-zinc-500 uppercase tracking-wider px-6 py-4">
                 Category
               </th>
+              <th className="text-right text-xs font-medium text-zinc-500 uppercase tracking-wider px-6 py-4">
+                Debit
+              </th>
+              <th className="text-right text-xs font-medium text-zinc-500 uppercase tracking-wider px-6 py-4">
+                Credit
+              </th>
               {showAccountColumn && (
                 <th className="text-left text-xs font-medium text-zinc-500 uppercase tracking-wider px-6 py-4">
                   Account
                 </th>
               )}
               <th className="text-right text-xs font-medium text-zinc-500 uppercase tracking-wider px-6 py-4">
-                Amount
+                Balance
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {currentTransactions.length === 0 ? (
               <tr>
-                <td colSpan={showAccountColumn ? 5 : 4} className="px-6 py-8 text-center text-zinc-500">
+                <td colSpan={showAccountColumn ? 7 : 6} className="px-6 py-8 text-center text-zinc-500">
                   No transactions found.
                 </td>
               </tr>
@@ -85,6 +91,24 @@ export function TransactionTable({
                         {transaction.category}
                       </span>
                     </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                      {transaction.debit ? (
+                        <span className="text-red-600 dark:text-red-400 font-medium">
+                          {formatCurrency(transaction.debit, transaction.currency)}
+                        </span>
+                      ) : (
+                        <span className="text-zinc-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                      {transaction.credit ? (
+                        <span className="text-green-600 dark:text-green-400 font-medium">
+                          {formatCurrency(transaction.credit, transaction.currency)}
+                        </span>
+                      ) : (
+                        <span className="text-zinc-400">—</span>
+                      )}
+                    </td>
                     {showAccountColumn && account && (
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={cn(
@@ -96,13 +120,14 @@ export function TransactionTable({
                         </span>
                       </td>
                     )}
-                    <td className={cn(
-                      'px-6 py-4 whitespace-nowrap text-sm font-semibold text-right',
-                      transaction.amount < 0
-                        ? 'text-red-600 dark:text-red-400'
-                        : 'text-green-600 dark:text-green-400'
-                    )}>
-                      {formatCurrency(transaction.amount, transaction.currency)}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                      {transaction.balance !== undefined ? (
+                        <span className="text-zinc-700 dark:text-zinc-300 font-medium">
+                          {formatCurrency(transaction.balance, transaction.currency)}
+                        </span>
+                      ) : (
+                        <span className="text-zinc-400">—</span>
+                      )}
                     </td>
                   </tr>
                 );

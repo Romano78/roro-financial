@@ -49,7 +49,11 @@ export async function getTransactions(accountId?: string): Promise<Transaction[]
     accountId: transaction.account_id,
     date: transaction.date,
     description: transaction.description,
-    amount: parseFloat(transaction.amount),
+    debit: transaction.debit ? parseFloat(transaction.debit) : undefined,
+    credit: transaction.credit ? parseFloat(transaction.credit) : undefined,
+    balance: transaction.balance ? parseFloat(transaction.balance) : undefined,
+    transactionType: transaction.transaction_type,
+    referenceNumber: transaction.reference_number,
     currency: transaction.currency as Currency,
     category: transaction.category?.name || 'Uncategorized',
     categoryColor: transaction.category?.color,
@@ -174,7 +178,8 @@ export async function saveTransactions(
   transactions: Array<{
     date: string;
     description: string;
-    amount: number;
+    debit?: number;
+    credit?: number;
     currency: Currency;
     balance?: number;
     transactionType?: string;
@@ -189,7 +194,8 @@ export async function saveTransactions(
         account_id: accountId,
         date: t.date,
         description: t.description,
-        amount: t.amount,
+        debit: t.debit,
+        credit: t.credit,
         currency: t.currency,
         balance: t.balance,
         transaction_type: t.transactionType,

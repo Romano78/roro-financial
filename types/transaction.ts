@@ -5,7 +5,11 @@ export type Transaction = {
   accountId: string;
   date: string;
   description: string;
-  amount: number;
+  debit?: number;
+  credit?: number;
+  balance?: number;
+  transactionType?: string;
+  referenceNumber?: string;
   currency: Currency;
   category: string;
   categoryColor?: string;

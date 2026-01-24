@@ -121,6 +121,7 @@ export default function AccountPage() {
       setTransactions(transactionsData);
       setAccount(accountsData.find(a => a.id === accountId) || null);
 
+
       setUploadSuccess(true);
       setTimeout(() => setUploadSuccess(false), 5000);
     } catch (error) {
@@ -134,6 +135,7 @@ export default function AccountPage() {
   const configKey = getAccountConfigKey(account.name);
   const config = configKey ? getAccountUploadConfig(configKey) : null;
   const fileType = config?.fileType || 'csv';
+
 
   return (
     <div className="p-8">

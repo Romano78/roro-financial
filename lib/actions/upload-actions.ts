@@ -53,7 +53,8 @@ export async function processUpload({
         return {
           date: transaction.date,
           description: transaction.description,
-          amount: transaction.amount,
+          debit: transaction.debit,
+          credit: transaction.credit,
           currency,
           balance: transaction.balance,
           transactionType: transaction.transactionType,
@@ -72,7 +73,12 @@ export async function processUpload({
     if (latestBalance !== undefined) {
       await updateAccountBalance(accountId, latestBalance);
     } else {
-      const calculatedBalance = transactions.reduce((sum, t) => sum + t.amount, 0);
+      // Calculate balance from debit/credit if no balance column
+      const calculatedBalance = transactions.reduce((sum, t) => {
+        const credit = t.credit || 0;
+        const debit = t.debit || 0;
+        return sum + credit - debit;
+      }, 0);
       await updateAccountBalance(accountId, calculatedBalance);
     }
 
