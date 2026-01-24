@@ -41,23 +41,9 @@ export async function processUpload({
         let categoryId: string | undefined;
 
         try {
-          // const categoryName = await categorizeTransaction(
-          //   transaction.description,
-          //   transaction.amount
-          // );
-
-          // const matchedCategory = categories.find(
-          //   c => c.name.toLowerCase() === categoryName.toLowerCase()
-          // );
-
-          const matchedCategory = null;
-
-          if (matchedCategory) {
-            categoryId = matchedCategory.id;
-          } else {
-            const otherCategory = categories.find(c => c.name === 'Other');
-            categoryId = otherCategory?.id;
-          }
+          // AI categorization disabled for now
+          const otherCategory = categories.find(c => c.name === 'Other');
+          categoryId = otherCategory?.id;
         } catch (error) {
           console.error('Error categorizing transaction:', error);
           const otherCategory = categories.find(c => c.name === 'Other');
@@ -95,7 +81,8 @@ export async function processUpload({
       message: `Successfully processed ${transactions.length} transactions`,
     };
   } catch (error) {
-    console.error('Error processing upload:', error);
-    throw new Error('Failed to process upload');
+    console.error('Error processing upload:', JSON.stringify(error, null, 2));
+    const errorMsg = error instanceof Error ? error.message : JSON.stringify(error);
+    throw new Error(`Failed to process upload: ${errorMsg}`);
   }
 }

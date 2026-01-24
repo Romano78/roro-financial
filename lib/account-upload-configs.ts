@@ -3,6 +3,7 @@ import { ColumnMapping } from '@/services/fileParser';
 export interface AccountUploadConfig {
   accountName: string;
   fileType: 'csv' | 'pdf';
+  hasHeaders?: boolean; // Default true, set to false for headerless CSVs
   columnMapping: ColumnMapping;
 }
 
@@ -24,16 +25,17 @@ export const ACCOUNT_UPLOAD_CONFIGS: Record<string, AccountUploadConfig> = {
     },
   },
   
-  // Canadian Desjardins Account
+  // Canadian Desjardins Account (ALL rows are data, no column headers)
   'canadian-desjardins': {
     accountName: 'Canadian Desjardins',
-    fileType: 'pdf',
+    fileType: 'csv',
+    hasHeaders: false,
     columnMapping: {
-      dateColumn: 'Date',
-      descriptionColumn: 'Description',
-      debitColumn: 'Withdrawals',
-      creditColumn: 'Deposits',
-      balanceColumn: 'Balance',
+      dateColumn: 'date',
+      descriptionColumn: 'description',
+      debitColumn: 'expense',
+      creditColumn: 'revenue',
+      balanceColumn: 'balance',
       dateFormat: 'YYYY/MM/DD',
       decimalSeparator: '.',
     },

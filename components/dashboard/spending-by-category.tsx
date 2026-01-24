@@ -8,9 +8,10 @@ import { Currency } from '@/types/account';
 interface SpendingByCategoryProps {
   transactions: Transaction[];
   baseCurrency: Currency;
+  fullWidth?: boolean;
 }
 
-export function SpendingByCategory({ transactions, baseCurrency }: SpendingByCategoryProps) {
+export function SpendingByCategory({ transactions, baseCurrency, fullWidth = false }: SpendingByCategoryProps) {
   const categoryData = transactions
     .filter(t => t.amount < 0)
     .reduce((acc, transaction) => {
@@ -38,7 +39,7 @@ export function SpendingByCategory({ transactions, baseCurrency }: SpendingByCat
 
   if (chartData.length === 0) {
     return (
-      <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
+      <div className={fullWidth ? '' : 'rounded-lg border bg-white p-6 dark:bg-zinc-950'}>
         <h3 className="text-lg font-semibold mb-4">Spending by Category</h3>
         <div className="flex items-center justify-center h-64 text-zinc-500">
           No expense data available. Upload a bank statement to see your spending breakdown.
@@ -50,7 +51,7 @@ export function SpendingByCategory({ transactions, baseCurrency }: SpendingByCat
   const total = chartData.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
+    <div className={fullWidth ? '' : 'rounded-lg border bg-white p-6 dark:bg-zinc-950'}>
       <h3 className="text-lg font-semibold mb-4">Spending by Category</h3>
       <ResponsiveContainer width="100%" height={300}>
         <PieChart>

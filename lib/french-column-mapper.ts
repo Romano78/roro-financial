@@ -22,22 +22,22 @@ const FRENCH_COLUMN_MAPPINGS: Record<string, string> = {
 };
 
 // Desjardins CSV has no headers - define the structure
-// Based on standard Desjardins transaction export format
+// Based on actual Desjardins transaction export format (14 columns)
 export const DESJARDINS_HEADERS = [
-  'Branch',           // Column 1
-  'Account Number',   // Column 2
-  'Account Type',     // Column 3
-  'Date',             // Column 4
-  'Transaction ID',   // Column 5
-  'Description',      // Column 6
-  'Empty 1',          // Column 7
-  'Withdrawals',      // Column 8 (expenses/debits)
-  'Deposits',         // Column 9 (income/credits)
-  'Empty 2',          // Column 10
-  'Empty 3',          // Column 11
-  'Empty 4',          // Column 12
-  'Empty 5',          // Column 13
-  'Balance',          // Column 14
+  'Bank',             // Column 0 (disregard)
+  'Account Number',   // Column 1 (disregard)
+  'Account Type',     // Column 2 (disregard)
+  'Date',             // Column 3 (YYYY/MM/DD)
+  'Transaction ID',   // Column 4 (disregard)
+  'Description',      // Column 5
+  'Empty1',           // Column 6 (disregard)
+  'Amount',           // Column 7 (debit amount)
+  'Empty2',           // Column 8 (disregard)
+  'Empty3',           // Column 9 (disregard)
+  'Empty4',           // Column 10 (disregard)
+  'Empty5',           // Column 11 (disregard)
+  'Empty6',           // Column 12 (disregard)
+  'Balance',          // Column 13
 ];
 
 export function normalizeFrenchHeaders(headers: string[]): string[] {

@@ -29,60 +29,76 @@ export interface ParsedTransaction {
   referenceNumber?: string;
 }
 
-export async function parseCSVRaw(file: File): Promise<RawCSVData> {
+/**
+ * Parse CSV for French bank accounts (CIC)
+ * CSV has headers in the first row
+ */
+export async function parseCSVFrench(file: File): Promise<RawCSVData> {
   return new Promise((resolve, reject) => {
     Papa.parse(file, {
-      header: false, // Parse without headers first
+      header: true,
+      skipEmptyLines: true,
+      encoding: 'UTF-8',
+      complete: (results) => {
+        try {
+          const rawRows = results.data as Record<string, string>[];
+
+          if (rawRows.length === 0) {
+            reject(new Error('CSV file is empty'));
+            return;
+          }
+
+          // Get headers from the parsed result
+          const headers = normalizeFrenchHeaders(results.meta.fields || []);
+
+          // Normalize each row
+          const rows = rawRows.map(row => normalizeFrenchRow(row));
+
+          const preview = rows.slice(0, 5);
+
+          resolve({ headers, rows, preview });
+        } catch (error) {
+          reject(error);
+        }
+      },
+      error: (error) => {
+        reject(error);
+      },
+    });
+  });
+}
+
+/**
+ * Parse CSV for Canadian bank accounts (Desjardins)
+ * CSV has no headers - use column indices as keys
+ */
+export async function parseCSVCanada(file: File): Promise<RawCSVData> {
+  return new Promise((resolve, reject) => {
+    Papa.parse(file, {
+      header: false,
       skipEmptyLines: true,
       encoding: 'UTF-8',
       complete: (results) => {
         try {
           const allRows = results.data as string[][];
-          
+
           if (allRows.length === 0) {
             reject(new Error('CSV file is empty'));
             return;
           }
-          
-          // Check if first row looks like headers (contains text, not just numbers/dates)
-          const firstRow = allRows[0];
-          const hasHeaders = firstRow.some(cell => 
-            cell && isNaN(Number(cell)) && !cell.match(/^\d{2,4}[/-]\d{1,2}[/-]\d{1,4}$/)
-          );
-          
-          let headers: string[];
-          let dataRows: string[][];
-          
-          if (hasHeaders) {
-            // First row is headers
-            headers = normalizeFrenchHeaders(firstRow);
-            dataRows = allRows.slice(1);
-          } else {
-            // No headers - check if it's Desjardins format
-            // Desjardins has 14 columns with specific structure
-            const isDesjardins = firstRow.length === 14 && 
-              firstRow[3]?.match(/^\d{4}\/\d{2}\/\d{2}$/); // Date in column 4 (index 3)
-            
-            if (isDesjardins) {
-              headers = DESJARDINS_HEADERS;
-            } else {
-              // Generic column indices
-              headers = firstRow.map((_, index) => `Column ${index + 1}`);
-            }
-            dataRows = allRows;
-          }
-          
-          // Convert array rows to objects
-          const rows = dataRows.map(row => {
-            const obj: Record<string, string> = {};
-            headers.forEach((header, index) => {
-              obj[header] = row[index] || '';
-            });
-            return normalizeFrenchRow(obj);
-          });
-          
+
+          const headers = ['date', 'description', 'expense', 'revenue', 'balance'];
+
+          const rows = allRows.map(row => ({
+            date: row[3] || '',
+            description: row[5] || '',
+            expense: row[7] || '',
+            revenue: row[8] || '',
+            balance: row[13] || '',
+          }));
+
           const preview = rows.slice(0, 5);
-          
+
           resolve({ headers, rows, preview });
         } catch (error) {
           reject(error);
@@ -100,43 +116,56 @@ export function applyColumnMapping(
   mapping: ColumnMapping,
 ): ParsedTransaction[] {
   return rows.map((row) => {
+    // Helper: get value by column name or index (if numeric string like '3')
+    const getValue = (col: string | undefined): string => {
+      if (!col) return '';
+      // If column name is numeric, access by index position
+      if (/^\d+$/.test(col)) {
+        const keys = Object.keys(row);
+        const index = parseInt(col, 10);
+        return row[keys[index]] || '';
+      }
+      return row[col] || '';
+    };
+
     let amount = 0;
-    
+
     if (mapping.amountColumn) {
-      amount = parseAmount(row[mapping.amountColumn], mapping.decimalSeparator);
-    } else if (mapping.debitColumn && mapping.creditColumn) {
-      // French/European banking: Crédit = income (+), Débit = expense (-)
-      const debit = parseAmount(row[mapping.debitColumn], mapping.decimalSeparator);
-      const credit = parseAmount(row[mapping.creditColumn], mapping.decimalSeparator);
-      // Credit is positive (income), debit is negative (expense)
+      amount = parseAmount(getValue(mapping.amountColumn), mapping.decimalSeparator);
+    } else if (mapping.debitColumn) {
+      const debit = parseAmount(getValue(mapping.debitColumn), mapping.decimalSeparator);
+      const credit = mapping.creditColumn
+        ? parseAmount(getValue(mapping.creditColumn), mapping.decimalSeparator)
+        : 0;
+      // Debit is expense (negative), credit is income (positive)
       amount = credit - debit;
     }
-    
+
     const transaction: ParsedTransaction = {
-      date: parseDate(row[mapping.dateColumn], mapping.dateFormat),
-      description: normalizeDescription(row[mapping.descriptionColumn]),
+      date: parseDate(getValue(mapping.dateColumn), mapping.dateFormat),
+      description: normalizeDescription(getValue(mapping.descriptionColumn)),
       amount,
     };
-    
+
     if (mapping.balanceColumn) {
-      transaction.balance = parseAmount(row[mapping.balanceColumn], mapping.decimalSeparator);
+      transaction.balance = parseAmount(getValue(mapping.balanceColumn), mapping.decimalSeparator);
     }
-    
+
     if (mapping.typeColumn) {
-      transaction.transactionType = row[mapping.typeColumn]?.trim();
+      transaction.transactionType = getValue(mapping.typeColumn)?.trim();
     }
-    
+
     if (mapping.referenceColumn) {
-      transaction.referenceNumber = row[mapping.referenceColumn]?.trim();
+      transaction.referenceNumber = getValue(mapping.referenceColumn)?.trim();
     }
-    
+
     return transaction;
   });
 }
 
 function normalizeDescription(value: string | undefined): string {
   if (!value) return '';
-  
+
   return value
     .trim()
     .replace(/\s+/g, ' ')
@@ -145,42 +174,87 @@ function normalizeDescription(value: string | undefined): string {
 
 function parseAmount(value: string | undefined, decimalSeparator: '.' | ','): number {
   if (!value) return 0;
-  
+
   let cleaned = value.replace(/[^\d.,-]/g, '');
-  
+
   if (decimalSeparator === ',') {
     cleaned = cleaned.replace(/\./g, '').replace(',', '.');
   } else {
     cleaned = cleaned.replace(/,/g, '');
   }
-  
+
   return parseFloat(cleaned) || 0;
 }
 
 function parseDate(value: string, format: string): string {
   if (!value) return new Date().toISOString().split('T')[0];
-  
+
   const cleaned = value.trim();
-  
+
+  // Already in ISO format
   if (cleaned.match(/^\d{4}-\d{2}-\d{2}$/)) {
     return cleaned;
   }
-  
+
   const parts = cleaned.split(/[-/]/);
-  
-  if (format.includes('YYYY')) {
-    const yearIndex = format.indexOf('YYYY') === 0 ? 0 : 2;
-    const monthIndex = format.indexOf('MM');
-    const dayIndex = format.indexOf('DD');
-    
-    const year = parts[yearIndex];
-    const month = parts[monthIndex > 2 ? 1 : monthIndex === 0 ? 1 : 0].padStart(2, '0');
-    const day = parts[dayIndex > 2 ? 2 : dayIndex === 0 ? 0 : 1].padStart(2, '0');
-    
-    return `${year}-${month}-${day}`;
+
+  // Need at least 3 parts for a valid date
+  if (parts.length < 3) {
+    console.warn(`Invalid date format: ${cleaned}, parts: ${parts.length}`);
+    return new Date().toISOString().split('T')[0];
   }
-  
-  return new Date(cleaned).toISOString().split('T')[0];
+
+  let year: string, month: string, day: string;
+
+  // Check format and parse accordingly
+  if (format.startsWith('YYYY')) {
+    // YYYY/MM/DD or YYYY-MM-DD
+    year = parts[0];
+    month = parts[1];
+    day = parts[2];
+  } else if (format.startsWith('DD')) {
+    // DD/MM/YYYY or DD-MM-YYYY
+    day = parts[0];
+    month = parts[1];
+    year = parts[2];
+  } else if (format.startsWith('MM')) {
+    // MM/DD/YYYY or MM-DD-YYYY
+    month = parts[0];
+    day = parts[1];
+    year = parts[2];
+  } else {
+    // Fallback: try to detect format from values
+    // If first part is 4 digits, assume YYYY first
+    if (parts[0].length === 4) {
+      year = parts[0];
+      month = parts[1];
+      day = parts[2];
+    } else {
+      // Assume DD/MM/YYYY (European)
+      day = parts[0];
+      month = parts[1];
+      year = parts[2];
+    }
+  }
+
+  // Validate and format
+  year = year || new Date().getFullYear().toString();
+  month = (month || '01').padStart(2, '0');
+  day = (day || '01').padStart(2, '0');
+
+  // Validate month is 01-12 and day is 01-31
+  const monthNum = parseInt(month, 10);
+  const dayNum = parseInt(day, 10);
+
+  if (monthNum > 12 || monthNum < 1 || dayNum > 31 || dayNum < 1) {
+    console.warn(`Invalid date values - day: ${day}, month: ${month}, year: ${year}, original: ${cleaned}, format: ${format}`);
+    // Try swapping day and month if month > 12
+    if (monthNum > 12 && dayNum <= 12) {
+      [month, day] = [day, month];
+    }
+  }
+
+  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
 }
 
 export function validateTransactions(transactions: ParsedTransaction[]): boolean {

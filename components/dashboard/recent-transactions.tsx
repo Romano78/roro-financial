@@ -3,7 +3,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Transaction } from '@/types/transaction';
 import { formatCurrency } from '@/lib/currency';
-import { useAccount } from '@/contexts/account-context';
 import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
 import { getAccounts } from '@/lib/supabase/queries';
@@ -11,24 +10,30 @@ import { BankAccount } from '@/types/account';
 
 interface RecentTransactionsProps {
   transactions: Transaction[];
+  accounts?: BankAccount[];
+  showAccountBadge?: boolean;
 }
 
-export function RecentTransactions({ transactions }: RecentTransactionsProps) {
-  const { selectedAccount } = useAccount();
-  const showAccountBadge = selectedAccount === 'all';
-  const [accounts, setAccounts] = useState<BankAccount[]>([]);
+export function RecentTransactions({
+  transactions,
+  accounts: propAccounts,
+  showAccountBadge = false
+}: RecentTransactionsProps) {
+  const [fetchedAccounts, setFetchedAccounts] = useState<BankAccount[]>([]);
+  const accounts = propAccounts ?? fetchedAccounts;
 
   useEffect(() => {
+    if (propAccounts) return; // Skip fetch if accounts provided via props
     async function fetchAccounts() {
       try {
         const data = await getAccounts();
-        setAccounts(data);
+        setFetchedAccounts(data);
       } catch (error) {
         console.error('Error fetching accounts:', error);
       }
     }
     fetchAccounts();
-  }, []);
+  }, [propAccounts]);
 
   return (
     <Card>
@@ -72,11 +77,10 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                     </div>
                   </div>
                   <div
-                    className={`text-sm font-semibold ${
-                      transaction.amount < 0
-                        ? 'text-red-600 dark:text-red-400'
-                        : 'text-green-600 dark:text-green-400'
-                    }`}
+                    className={`text-sm font-semibold ${transaction.amount < 0
+                      ? 'text-red-600 dark:text-red-400'
+                      : 'text-green-600 dark:text-green-400'
+                      }`}
                   >
                     {formatCurrency(transaction.amount, transaction.currency)}
                   </div>
